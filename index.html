@@ -268,6 +268,17 @@
       font-size: 13px;
       color: #6b7280;
     }
+    .submit-message {
+  flex: 1;
+  font-size: 14px;
+  color: #374151;
+  text-align: left;
+}
+
+.submit-message.success {
+  color: #15803d;
+  font-weight: 500;
+}
 
     /* =========================
        RESPONSIVE
@@ -468,7 +479,28 @@
 
   <!-- FOOTER -->
 
- <div class="footer">
+<!-- FOOTER -->
+
+  <!-- FOOTER -->
+
+  <div class="footer">
+
+    <span id="submitMessage"
+          class="submit-message"
+          role="status">
+    </span>
+
+    <button type="button" id="submitBtn" disabled>
+      Submit to TrackPi
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+
+</div>
 
 
 </div>
@@ -496,6 +528,9 @@ const downloadBtn =
 
 const submitBtn =
   document.getElementById("submitBtn");
+
+const submitMessage =
+  document.getElementById("submitMessage");
 
 const preview =
   document.getElementById("preview");
@@ -547,7 +582,10 @@ startBtn.addEventListener("click", async function () {
     });
 
     chunks = [];
-    videoBlob = null;
+videoBlob = null;
+
+submitMessage.textContent = "";
+submitMessage.className = "submit-message";
 
     downloadBtn.disabled = true;
     submitBtn.disabled = true;
@@ -804,12 +842,16 @@ submitBtn.addEventListener("click", function () {
     // UPDATE STATUS
     // ======================================
 
-    updateStatus(
-      "Recording sent. Return to TrackPi to verify and submit.",
-      "completed"
-    );
+    // Reset the top status
+updateStatus("Ready to record");
 
-    submitBtn.disabled = true;
+// Show success message beside Submit button
+submitMessage.textContent =
+  "Recording sent. Return to TrackPi to verify and submit.";
+
+submitMessage.className = "submit-message success";
+
+submitBtn.disabled = true;
 
   } catch (error) {
 
