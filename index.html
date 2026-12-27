@@ -1,96 +1,494 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TrackPi Screen Recorder</title>
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>TrackPi | Screen Recorder</title>
 
   <style>
+
+    * {
+      box-sizing: border-box;
+    }
+
     body {
-      font-family: Arial, sans-serif;
-      background: #f4f6f9;
-      text-align: center;
-      padding: 40px;
+      margin: 0;
+      padding: 40px 20px;
+      font-family: "Segoe UI", Arial, sans-serif;
+      background: #f4f5f7;
+      color: #1f2937;
     }
 
     .container {
-      max-width: 700px;
-      margin: auto;
-      background: white;
-      padding: 30px;
+      max-width: 900px;
+      margin: 20px auto;
+      background: #ffffff;
+      border: 1px solid #e0e3e7;
       border-radius: 12px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+      overflow: hidden;
+    }
+
+    /* =========================
+       HEADER
+    ========================= */
+
+    .header {
+      padding: 24px 30px;
+      border-bottom: 1px solid #e5e7eb;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .header-icon {
+      width: 48px;
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #202124;
+      border-radius: 10px;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 600;
+      color: #202124;
+    }
+
+    .header p {
+      margin: 5px 0 0;
+      font-size: 14px;
+      color: #6b7280;
+    }
+
+    /* =========================
+       BODY
+    ========================= */
+
+    .content {
+      padding: 30px;
+    }
+
+    /* =========================
+       RECORDING STATUS
+    ========================= */
+
+    .status-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      margin-bottom: 22px;
+      background: #f8f9fa;
+      border: 1px solid #e1e4e8;
+      border-radius: 8px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #6b7280;
+      flex-shrink: 0;
+    }
+
+    .status-dot.recording {
+      background: #dc2626;
+      animation: pulse 1.5s infinite;
+    }
+
+    .status-dot.completed {
+      background: #202124;
+    }
+
+    #status {
+      margin: 0;
+      font-size: 14px;
+      color: #374151;
+      overflow-wrap: anywhere;
+    }
+
+    @keyframes pulse {
+
+      0% {
+        opacity: 1;
+      }
+
+      50% {
+        opacity: 0.35;
+      }
+
+      100% {
+        opacity: 1;
+      }
+
+    }
+
+    /* =========================
+       SCREEN PREVIEW
+    ========================= */
+
+    .preview-label {
+      font-size: 14px;
+      font-weight: 600;
+      margin-bottom: 10px;
+      color: #374151;
+    }
+
+    .preview-container {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      background: #202124;
+      border: 1px solid #d1d5db;
+      border-radius: 10px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .preview-placeholder {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      color: #b0b4bb;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .preview-placeholder p {
+      margin: 0;
+      font-size: 15px;
+    }
+
+    .preview-placeholder small {
+      font-size: 13px;
+      color: #90959d;
+    }
+
+    #preview {
+      display: none;
+      width: 100%;
+      height: 100%;
+      position: absolute;
+      inset: 0;
+      object-fit: contain;
+      background: #202124;
+    }
+
+    /* =========================
+       BUTTONS
+    ========================= */
+
+    .record-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 22px;
     }
 
     button {
-      padding: 12px 20px;
-      margin: 8px;
-      border: none;
-      border-radius: 6px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 18px;
+      border: 1px solid #d1d5db;
+      border-radius: 7px;
+      background: #ffffff;
+      color: #202124;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 500;
       cursor: pointer;
-      color: white;
-      font-size: 16px;
+      transition: background 0.2s, border-color 0.2s;
     }
 
-    #startBtn {
-      background: #16a34a;
+    button:hover:not(:disabled) {
+      background: #f1f3f5;
+      border-color: #9ca3af;
     }
 
-    #stopBtn {
-      background: #dc2626;
-    }
-
-    #downloadBtn {
-      background: #2563eb;
-    }
-
-    #submitBtn {
-      background: #7c3aed;
+    button:focus-visible {
+      outline: 2px solid #6b7280;
+      outline-offset: 3px;
     }
 
     button:disabled {
-      opacity: 0.5;
+      opacity: 0.4;
       cursor: not-allowed;
     }
 
-    video {
-      width: 100%;
-      margin-top: 20px;
-      border-radius: 8px;
+    #startBtn,
+    #submitBtn {
+      background: #202124;
+      border-color: #202124;
+      color: #ffffff;
     }
+
+    #startBtn:hover:not(:disabled),
+    #submitBtn:hover:not(:disabled) {
+      background: #3c4043;
+    }
+
+    #stopBtn {
+      background: #ffffff;
+      color: #202124;
+    }
+
+    /* =========================
+       FOOTER
+    ========================= */
+
+    .footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 20px 30px;
+      border-top: 1px solid #e5e7eb;
+      background: #fafafa;
+    }
+
+    .footer-note {
+      font-size: 13px;
+      color: #6b7280;
+    }
+
+    /* =========================
+       RESPONSIVE
+    ========================= */
+
+    @media (max-width: 600px) {
+
+      body {
+        padding: 12px;
+      }
+
+      .container {
+        margin: 8px auto;
+      }
+
+      .header,
+      .content,
+      .footer {
+        padding: 18px;
+      }
+
+      .header h1 {
+        font-size: 20px;
+      }
+
+      .record-actions {
+        flex-direction: column;
+      }
+
+      button {
+        width: 100%;
+      }
+
+    }
+
   </style>
+
 </head>
 
 <body>
 
 <div class="container">
 
-  <h1>TrackPi Screen Recorder</h1>
+  <!-- HEADER -->
 
-  <p id="status">Ready to record</p>
+  <div class="header">
 
-  <button id="startBtn">
-    Start Recording
-  </button>
+    <div class="header-icon">
 
-  <button id="stopBtn" disabled>
-    Stop Recording
-  </button>
+      <svg xmlns="http://www.w3.org/2000/svg"
+           width="26"
+           height="26"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round">
 
-  <button id="downloadBtn" disabled>
-    Download Video
-  </button>
+        <rect x="2" y="3" width="20" height="14" rx="2"/>
 
-  <!-- NEW SUBMIT BUTTON -->
+        <path d="M8 21h8"/>
 
-  <button id="submitBtn" disabled>
-    Submit Recording
-  </button>
+        <path d="M12 17v4"/>
 
-  <video id="preview" controls></video>
+      </svg>
+
+    </div>
+
+    <div>
+
+      <h1>TrackPi Screen Recorder</h1>
+
+      <p>Record your screen for a software bug report.</p>
+
+    </div>
+
+  </div>
+
+  <!-- MAIN CONTENT -->
+
+  <div class="content">
+
+    <!-- STATUS -->
+
+    <div class="status-box" role="status">
+
+      <span class="status-dot" id="statusDot"></span>
+
+      <p id="status">Ready to record</p>
+
+    </div>
+
+    <!-- SCREEN PREVIEW -->
+
+    <div class="preview-label">
+      Screen Preview
+    </div>
+
+    <div class="preview-container">
+
+      <div class="preview-placeholder"
+           id="previewPlaceholder">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="48"
+             height="48"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="1.3"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+          <rect x="2" y="3" width="20" height="14" rx="2"/>
+
+          <path d="M8 21h8"/>
+
+          <path d="M12 17v4"/>
+
+        </svg>
+
+        <p>No recording available</p>
+
+        <small>
+          Click Start Recording to share your screen.
+        </small>
+
+      </div>
+
+      <video id="preview"
+             controls
+             playsinline>
+      </video>
+
+    </div>
+
+    <!-- RECORDING BUTTONS -->
+
+    <div class="record-actions">
+
+      <button type="button" id="startBtn">
+
+        <svg width="16"
+             height="16"
+             viewBox="0 0 24 24"
+             fill="currentColor">
+
+          <circle cx="12" cy="12" r="8"/>
+
+        </svg>
+
+        Start Recording
+
+      </button>
+
+      <button type="button" id="stopBtn" disabled>
+
+        <svg width="16"
+             height="16"
+             viewBox="0 0 24 24"
+             fill="currentColor">
+
+          <rect x="5" y="5" width="14" height="14" rx="2"/>
+
+        </svg>
+
+        Stop Recording
+
+      </button>
+
+      <button type="button" id="downloadBtn" disabled>
+
+        <svg width="16"
+             height="16"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round">
+
+          <path d="M12 3v12"/>
+
+          <path d="m7 10 5 5 5-5"/>
+
+          <path d="M4 17v4h16v-4"/>
+
+        </svg>
+
+        Download Video
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- FOOTER -->
+
+  <div class="footer">
+
+    <span class="footer-note">
+      Maximum video size: 25 MB
+    </span>
+
+    <button type="button" id="submitBtn" disabled>
+
+      Submit Recording
+
+    </button>
+
+  </div>
 
 </div>
 
 <script>
+
+// ==========================================
+// GLOBAL VARIABLES
+// ==========================================
 
 let recorder;
 let stream;
@@ -98,12 +496,46 @@ let chunks = [];
 let videoBlob;
 let videoURL;
 
-const startBtn = document.getElementById("startBtn");
-const stopBtn = document.getElementById("stopBtn");
-const downloadBtn = document.getElementById("downloadBtn");
-const submitBtn = document.getElementById("submitBtn");
-const preview = document.getElementById("preview");
-const statusText = document.getElementById("status");
+const startBtn =
+  document.getElementById("startBtn");
+
+const stopBtn =
+  document.getElementById("stopBtn");
+
+const downloadBtn =
+  document.getElementById("downloadBtn");
+
+const submitBtn =
+  document.getElementById("submitBtn");
+
+const preview =
+  document.getElementById("preview");
+
+const statusText =
+  document.getElementById("status");
+
+const statusDot =
+  document.getElementById("statusDot");
+
+const previewPlaceholder =
+  document.getElementById("previewPlaceholder");
+
+
+// ==========================================
+// UPDATE STATUS
+// ==========================================
+
+function updateStatus(message, state = "") {
+
+  statusText.textContent = message;
+
+  statusDot.className = "status-dot";
+
+  if (state) {
+    statusDot.classList.add(state);
+  }
+
+}
 
 
 // ==========================================
@@ -115,6 +547,10 @@ startBtn.addEventListener("click", async function () {
   startBtn.disabled = true;
 
   try {
+
+    if (!navigator.mediaDevices?.getDisplayMedia) {
+      throw new Error("Screen recording is not supported.");
+    }
 
     stream = await navigator.mediaDevices.getDisplayMedia({
       video: true,
@@ -129,10 +565,14 @@ startBtn.addEventListener("click", async function () {
 
     if (videoURL) {
       URL.revokeObjectURL(videoURL);
+      videoURL = null;
     }
 
     preview.removeAttribute("src");
     preview.load();
+
+    preview.style.display = "none";
+    previewPlaceholder.style.display = "flex";
 
     recorder = new MediaRecorder(stream);
 
@@ -144,6 +584,11 @@ startBtn.addEventListener("click", async function () {
 
     };
 
+
+    // ======================================
+    // RECORDING COMPLETED
+    // ======================================
+
     recorder.onstop = function () {
 
       videoBlob = new Blob(chunks, {
@@ -154,16 +599,42 @@ startBtn.addEventListener("click", async function () {
 
       preview.src = videoURL;
 
-      stream.getTracks().forEach(track => track.stop());
+      preview.style.display = "block";
 
-      statusText.textContent = "Recording completed";
+      previewPlaceholder.style.display = "none";
+
+      stream.getTracks().forEach(track => track.stop());
 
       startBtn.disabled = false;
       stopBtn.disabled = true;
+
       downloadBtn.disabled = false;
-      submitBtn.disabled = false;
+
+      submitBtn.disabled = videoBlob.size === 0;
+
+      if (videoBlob.size > 25 * 1024 * 1024) {
+
+        submitBtn.disabled = true;
+
+        updateStatus(
+          "Recording exceeds 25 MB. Please record a shorter video."
+        );
+
+        return;
+
+      }
+
+      updateStatus(
+        "Recording completed. Review your video before submitting.",
+        "completed"
+      );
 
     };
+
+
+    // ======================================
+    // HANDLE BROWSER STOP SHARING
+    // ======================================
 
     stream.getVideoTracks()[0].onended = function () {
 
@@ -173,9 +644,18 @@ startBtn.addEventListener("click", async function () {
 
     };
 
+
+    // ======================================
+    // START RECORDER
+    // ======================================
+
     recorder.start();
 
-    statusText.textContent = "Recording in progress...";
+    updateStatus(
+      "Recording in progress...",
+      "recording"
+    );
+
     stopBtn.disabled = false;
 
   } catch (error) {
@@ -184,10 +664,13 @@ startBtn.addEventListener("click", async function () {
       stream.getTracks().forEach(track => track.stop());
     }
 
-    statusText.textContent =
-      error.name + ": " + error.message;
+    updateStatus(
+      error.name + ": " + error.message
+    );
 
     startBtn.disabled = false;
+
+    stopBtn.disabled = true;
 
     console.error(error);
 
@@ -203,7 +686,11 @@ startBtn.addEventListener("click", async function () {
 stopBtn.addEventListener("click", function () {
 
   if (recorder && recorder.state === "recording") {
+
+    stopBtn.disabled = true;
+
     recorder.stop();
+
   }
 
 });
@@ -240,15 +727,17 @@ submitBtn.addEventListener("click", function () {
 
   if (!videoBlob || videoBlob.size === 0) {
 
-    statusText.textContent = "No recording available.";
+    updateStatus("No recording available.");
+
     return;
 
   }
 
   if (!window.opener || window.opener.closed) {
 
-    statusText.textContent =
-      "TrackPi is not connected. Open the recorder from TrackPi.";
+    updateStatus(
+      "TrackPi is not connected. Open the recorder from TrackPi."
+    );
 
     return;
 
@@ -258,8 +747,9 @@ submitBtn.addEventListener("click", function () {
 
   if (videoBlob.size > maxSize) {
 
-    statusText.textContent =
-      "Recording exceeds 25 MB. Please record a shorter video.";
+    updateStatus(
+      "Recording exceeds 25 MB. Please record a shorter video."
+    );
 
     return;
 
@@ -274,13 +764,20 @@ submitBtn.addEventListener("click", function () {
 
   try {
 
-    // Get the TrackPi origin from the recorder URL.
+    // Get TrackPi origin
 
-    const params = new URLSearchParams(window.location.search);
-    const targetOrigin = params.get("returnOrigin");
+    const params =
+      new URLSearchParams(window.location.search);
+
+    const targetOrigin =
+      params.get("returnOrigin");
 
     if (!targetOrigin) {
-      throw new Error("TrackPi return origin is missing.");
+
+      throw new Error(
+        "TrackPi return origin is missing."
+      );
+
     }
 
     const parsedOrigin = new URL(targetOrigin);
@@ -289,10 +786,17 @@ submitBtn.addEventListener("click", function () {
       parsedOrigin.protocol !== "https:" ||
       parsedOrigin.origin !== targetOrigin
     ) {
-      throw new Error("Invalid TrackPi return origin.");
+
+      throw new Error(
+        "Invalid TrackPi return origin."
+      );
+
     }
 
-    // Send the recorded video back to TrackPi.
+
+    // ======================================
+    // SEND VIDEO TO TRACKPI
+    // ======================================
 
     window.opener.postMessage({
 
@@ -306,14 +810,21 @@ submitBtn.addEventListener("click", function () {
 
     }, targetOrigin);
 
-    statusText.textContent =
-      "Recording sent. Return to TrackPi to verify.";
+
+    // ======================================
+    // UPDATE STATUS
+    // ======================================
+
+    updateStatus(
+      "Recording sent. Return to TrackPi to verify and submit.",
+      "completed"
+    );
 
     submitBtn.disabled = true;
 
   } catch (error) {
 
-    statusText.textContent = error.message;
+    updateStatus(error.message);
 
     console.error(error);
 
