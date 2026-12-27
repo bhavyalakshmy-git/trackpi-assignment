@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TrackPi Screen Recorder</title>
+
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f4f6f9;
+      text-align: center;
+      padding: 40px;
+    }
+
+    .container {
+      max-width: 700px;
+      margin: auto;
+      background: white;
+      padding: 30px;
+      border-radius: 12px;
+    }
+
+    button {
+      padding: 12px 20px;
+      margin: 8px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      color: white;
+      font-size: 16px;
+    }
+
+    #startBtn { background: #16a34a; }
+    #stopBtn { background: #dc2626; }
+    #downloadBtn { background: #2563eb; }
+
+    button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    video {
+      width: 100%;
+      margin-top: 20px;
+      border-radius: 8px;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="container">
+
+  <h1>TrackPi Screen Recorder</h1>
+
+  <p id="status">Ready to record</p>
+
+  <button id="startBtn">Start Recording</button>
+  <button id="stopBtn" disabled>Stop Recording</button>
+  <button id="downloadBtn" disabled>Download Video</button>
+
+  <video id="preview" controls></video>
+
+</div>
+
+<script>
+
+let recorder;
+let stream;
+let chunks = [];
+let videoBlob;
+let videoURL;
+
+const startBtn = document.getElementById("startBtn");
+const stopBtn = document.getElementById("stopBtn");
+const downloadBtn = document.getElementById("downloadBtn");
+const preview = document.getElementById("preview");
+const statusText = document.getElementById("status");
+
+startBtn.addEventListener("click", async function () {
+
+  startBtn.disabled = true;
+
+  try {
+
+    stream = await navigator.mediaDevices.getDisplayMedia({
+      video: true,
+      audio: false
+    });
+
+    chunks = [];
+    downloadBtn.disabled = true;
+
+    if (videoURL) {
+      URL.revokeObjectURL(videoURL);
+    }
+
+    preview.removeAttribute("src");
+    preview.load();
+
+    recorder = new MediaRecorder(stream);
+
+    recorder.ondataavailable = function (event) {
+      if (event.data.size > 0) {
+        chunks.push(event.data);
+      }
+    };
+
+    recorder.onstop = function () {
+
+      videoBlob = new Blob(chunks, {
+        type: recorder.mimeType
+      });
+
+      videoURL = URL.createObjectURL(videoBlob);
+      preview.src = videoURL;
+
+      stream.getTracks().forEach(track => track.stop());
+
+      statusText.textContent = "Recording completed";
+
+      startBtn.disabled = false;
+      stopBtn.disabled = true;
+      downloadBtn.disabled = false;
+    };
+
+    stream.getVideoTracks()[0].onended = function () {
+      if (recorder.state === "recording") {
+        recorder.stop();
+      }
+    };
+
+    recorder.start();
+
+    statusText.textContent = "Recording in progress...";
+    stopBtn.disabled = false;
+
+  } catch (error) {
+
+    if (stream) {
+      stream.getTracks().forEach(track => track.stop());
+    }
+
+    statusText.textContent = error.name + ": " + error.message;
+    startBtn.disabled = false;
+
+    console.error(error);
+  }
+
+});
+
+stopBtn.addEventListener("click", function () {
+
+  if (recorder && recorder.state === "recording") {
+    recorder.stop();
+  }
+
+});
+
+downloadBtn.addEventListener("click", function () {
+
+  const link = document.createElement("a");
+
+  link.href = videoURL;
+
+  const extension = videoBlob.type.includes("mp4")
+    ? "mp4"
+    : "webm";
+
+  link.download = "screen-recording." + extension;
+  link.click();
+
+});
+
+</script>
+
+</body>
+</html>
