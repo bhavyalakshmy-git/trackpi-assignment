@@ -31,9 +31,21 @@
       font-size: 16px;
     }
 
-    #startBtn { background: #16a34a; }
-    #stopBtn { background: #dc2626; }
-    #downloadBtn { background: #2563eb; }
+    #startBtn {
+      background: #16a34a;
+    }
+
+    #stopBtn {
+      background: #dc2626;
+    }
+
+    #downloadBtn {
+      background: #2563eb;
+    }
+
+    #submitBtn {
+      background: #7c3aed;
+    }
 
     button:disabled {
       opacity: 0.5;
@@ -56,9 +68,23 @@
 
   <p id="status">Ready to record</p>
 
-  <button id="startBtn">Start Recording</button>
-  <button id="stopBtn" disabled>Stop Recording</button>
-  <button id="downloadBtn" disabled>Download Video</button>
+  <button id="startBtn">
+    Start Recording
+  </button>
+
+  <button id="stopBtn" disabled>
+    Stop Recording
+  </button>
+
+  <button id="downloadBtn" disabled>
+    Download Video
+  </button>
+
+  <!-- NEW SUBMIT BUTTON -->
+
+  <button id="submitBtn" disabled>
+    Submit Recording
+  </button>
 
   <video id="preview" controls></video>
 
@@ -75,8 +101,14 @@ let videoURL;
 const startBtn = document.getElementById("startBtn");
 const stopBtn = document.getElementById("stopBtn");
 const downloadBtn = document.getElementById("downloadBtn");
+const submitBtn = document.getElementById("submitBtn");
 const preview = document.getElementById("preview");
 const statusText = document.getElementById("status");
+
+
+// ==========================================
+// START SCREEN RECORDING
+// ==========================================
 
 startBtn.addEventListener("click", async function () {
 
@@ -90,7 +122,10 @@ startBtn.addEventListener("click", async function () {
     });
 
     chunks = [];
+    videoBlob = null;
+
     downloadBtn.disabled = true;
+    submitBtn.disabled = true;
 
     if (videoURL) {
       URL.revokeObjectURL(videoURL);
@@ -102,9 +137,11 @@ startBtn.addEventListener("click", async function () {
     recorder = new MediaRecorder(stream);
 
     recorder.ondataavailable = function (event) {
+
       if (event.data.size > 0) {
         chunks.push(event.data);
       }
+
     };
 
     recorder.onstop = function () {
@@ -114,6 +151,7 @@ startBtn.addEventListener("click", async function () {
       });
 
       videoURL = URL.createObjectURL(videoBlob);
+
       preview.src = videoURL;
 
       stream.getTracks().forEach(track => track.stop());
@@ -123,12 +161,16 @@ startBtn.addEventListener("click", async function () {
       startBtn.disabled = false;
       stopBtn.disabled = true;
       downloadBtn.disabled = false;
+      submitBtn.disabled = false;
+
     };
 
     stream.getVideoTracks()[0].onended = function () {
+
       if (recorder.state === "recording") {
         recorder.stop();
       }
+
     };
 
     recorder.start();
@@ -142,13 +184,21 @@ startBtn.addEventListener("click", async function () {
       stream.getTracks().forEach(track => track.stop());
     }
 
-    statusText.textContent = error.name + ": " + error.message;
+    statusText.textContent =
+      error.name + ": " + error.message;
+
     startBtn.disabled = false;
 
     console.error(error);
+
   }
 
 });
+
+
+// ==========================================
+// STOP SCREEN RECORDING
+// ==========================================
 
 stopBtn.addEventListener("click", function () {
 
@@ -158,7 +208,14 @@ stopBtn.addEventListener("click", function () {
 
 });
 
+
+// ==========================================
+// DOWNLOAD VIDEO
+// ==========================================
+
 downloadBtn.addEventListener("click", function () {
+
+  if (!videoBlob) return;
 
   const link = document.createElement("a");
 
@@ -169,7 +226,98 @@ downloadBtn.addEventListener("click", function () {
     : "webm";
 
   link.download = "screen-recording." + extension;
+
   link.click();
+
+});
+
+
+// ==========================================
+// SUBMIT RECORDING TO TRACKPI
+// ==========================================
+
+submitBtn.addEventListener("click", function () {
+
+  if (!videoBlob || videoBlob.size === 0) {
+
+    statusText.textContent = "No recording available.";
+    return;
+
+  }
+
+  if (!window.opener || window.opener.closed) {
+
+    statusText.textContent =
+      "TrackPi is not connected. Open the recorder from TrackPi.";
+
+    return;
+
+  }
+
+  const maxSize = 25 * 1024 * 1024;
+
+  if (videoBlob.size > maxSize) {
+
+    statusText.textContent =
+      "Recording exceeds 25 MB. Please record a shorter video.";
+
+    return;
+
+  }
+
+  const extension = videoBlob.type.includes("mp4")
+    ? "mp4"
+    : "webm";
+
+  const fileName =
+    "screen-recording-" + Date.now() + "." + extension;
+
+  try {
+
+    // Get the TrackPi origin from the recorder URL.
+
+    const params = new URLSearchParams(window.location.search);
+    const targetOrigin = params.get("returnOrigin");
+
+    if (!targetOrigin) {
+      throw new Error("TrackPi return origin is missing.");
+    }
+
+    const parsedOrigin = new URL(targetOrigin);
+
+    if (
+      parsedOrigin.protocol !== "https:" ||
+      parsedOrigin.origin !== targetOrigin
+    ) {
+      throw new Error("Invalid TrackPi return origin.");
+    }
+
+    // Send the recorded video back to TrackPi.
+
+    window.opener.postMessage({
+
+      type: "TRACKPI_SCREEN_RECORDING",
+
+      blob: videoBlob,
+
+      fileName: fileName,
+
+      mimeType: videoBlob.type
+
+    }, targetOrigin);
+
+    statusText.textContent =
+      "Recording sent. Return to TrackPi to verify.";
+
+    submitBtn.disabled = true;
+
+  } catch (error) {
+
+    statusText.textContent = error.message;
+
+    console.error(error);
+
+  }
 
 });
 
